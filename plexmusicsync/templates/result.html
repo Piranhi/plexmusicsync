@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="panel">
+    <div class="toolbar">
+      <a href="{{ url_for('plan', rating_key=rating_key) }}">Back to plan</a>
+      <a href="{{ url_for('index') }}">Playlists</a>
+    </div>
+    <h2>Sync Complete</h2>
+    <p class="hint">Playlist file written to <code>{{ result.playlist_file }}</code>.</p>
+    <div class="stats">
+      <span>{{ result.copied | length }} copied/updated</span>
+      <span>{{ result.skipped | length }} unchanged</span>
+      <span>{{ result.removed | length }} removed</span>
+      <span>{{ result.missing_sources | length }} missing</span>
+    </div>
+  </section>
+
+  {% if result.copied %}
+    <section class="panel">
+      <h2>Copied</h2>
+      <ul class="path-list">
+        {% for path in result.copied %}
+          <li>{{ path }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if result.removed %}
+    <section class="panel">
+      <h2>Removed</h2>
+      <ul class="path-list">
+        {% for path in result.removed %}
+          <li>{{ path }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if result.missing_sources %}
+    <section class="panel">
+      <h2>Missing Sources</h2>
+      <ul class="path-list">
+        {% for path in result.missing_sources %}
+          <li>{{ path }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endblock %}

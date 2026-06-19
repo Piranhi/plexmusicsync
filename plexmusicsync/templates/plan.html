@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="panel">
+    <div class="toolbar">
+      <a href="{{ url_for('index') }}">Back</a>
+      <form action="{{ url_for('sync', rating_key=rating_key) }}" method="post">
+        <label class="inline">
+          <input type="checkbox" name="remove_stale" checked>
+          Remove files no longer in playlist
+        </label>
+        <button type="submit">Sync now</button>
+      </form>
+    </div>
+    <h2>{{ plan.playlist_title }}</h2>
+    <p class="hint">
+      Files will be copied into <code>{{ plan.destination }}</code> in playlist order.
+      The app will also create <code>{{ plan.playlist_file.name }}</code>.
+    </p>
+    <div class="stats">
+      <span>{{ plan.tracks | length }} tracks</span>
+      <span>{{ plan.tracks | selectattr("changed") | list | length }} to copy/update</span>
+      <span>{{ plan.stale_files | length }} stale files</span>
+      <span>{{ plan.missing_sources | length }} missing sources</span>
+    </div>
+  </section>
+
+  {% if plan.missing_sources %}
+    <section class="panel">
+      <h2>Missing Sources</h2>
+      <p class="error">These files were listed by Plex but could not be found from this machine. Check your path mapping or NAS share.</p>
+      <ul class="path-list">
+        {% for path in plan.missing_sources %}
+          <li>{{ path }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if plan.stale_files %}
+    <section class="panel">
+      <h2>Will Remove</h2>
+      <ul class="path-list">
+        {% for path in plan.stale_files %}
+          <li>{{ path }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <section class="panel">
+    <h2>Tracks</h2>
+    <div class="track-list">
+      {% for track in plan.tracks %}
+        <article class="track {{ 'missing' if not track.exists else '' }}">
+          <div>
+            <strong>{{ track.artist }} - {{ track.title }}</strong>
+            <span>{{ track.album }}</span>
+          </div>
+          <div>
+            <span>{{ 'Copy/update' if track.changed else 'Already synced' }}</span>
+            <small>{{ track.destination_path }}</small>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

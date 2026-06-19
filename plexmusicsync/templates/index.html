@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="panel">
+    <h2>Connection</h2>
+    {% if error %}
+      <p class="error">Plex connection failed: {{ error }}</p>
+    {% endif %}
+    <form action="{{ url_for('settings') }}" method="post">
+      <label>
+        Plex server URL
+        <input name="plex_url" value="{{ config.plex_url }}" placeholder="http://192.168.68.75:32400/">
+      </label>
+      <label>
+        Plex token
+        <input name="plex_token" value="{{ config.plex_token }}" placeholder="Built-in local token">
+      </label>
+      <label>
+        Sync destination
+        <input name="destination" value="{{ config.destination }}" placeholder="C:\Users\You\Music\GarminSync">
+      </label>
+
+      <div class="mapping-header">
+        <h3>Path mappings</h3>
+        <span>Plex path prefix to local/NAS path prefix</span>
+      </div>
+      <p class="hint">
+        Plex reports paths as the NAS/server sees them. Map that prefix to the same music folder as Windows sees it,
+        for example <code>/volume1/music</code> to <code>\\ugreen-nas\music</code> or <code>Z:\music</code>.
+      </p>
+      <div id="mappings">
+        {% for mapping in config.path_mappings %}
+          <div class="mapping-row">
+            <input name="plex_prefix" value="{{ mapping.plex_prefix }}" placeholder="/volume1/music">
+            <input name="local_prefix" value="{{ mapping.local_prefix }}" placeholder="\\ugreen-nas\music">
+          </div>
+        {% endfor %}
+        <div class="mapping-row">
+          <input name="plex_prefix" placeholder="/volume1/music">
+          <input name="local_prefix" placeholder="\\ugreen-nas\music">
+        </div>
+      </div>
+
+      <button type="submit">Save settings</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Music Playlists</h2>
+    {% if playlists %}
+      <form action="{{ url_for('save_playlist_selection') }}" method="post">
+        <div class="toolbar playlist-toolbar">
+          <p class="hint">Tick the playlists you want GarminSync to keep checked, then run a full check whenever you like.</p>
+          <div class="button-row">
+            <button type="submit">Save selected</button>
+            <button type="submit" formaction="{{ url_for('sync_selected_playlists') }}">Sync selected now</button>
+          </div>
+        </div>
+        <div class="playlist-list">
+          {% for playlist in playlists %}
+            <article class="playlist">
+              <label class="playlist-check">
+                <input
+                  type="checkbox"
+                  name="playlist_key"
+                  value="{{ playlist.rating_key }}"
+                  {% if playlist.rating_key in config.selected_playlist_keys %}checked{% endif %}
+                >
+                <span>
+                  <strong>{{ playlist.title }}</strong>
+                  <small>{{ playlist.leaf_count }} tracks</small>
+                </span>
+              </label>
+              <a class="button" href="{{ url_for('plan', rating_key=playlist.rating_key) }}">Plan sync</a>
+            </article>
+          {% endfor %}
+        </div>
+      </form>
+    {% else %}
+      <p class="empty">Save your Plex settings to load music playlists.</p>
+    {% endif %}
+  </section>
+{% endblock %}

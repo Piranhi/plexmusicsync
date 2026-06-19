@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="panel progress-panel" data-job-id="{{ job.id }}">
+    <div class="toolbar">
+      <a href="{{ url_for('index') }}">Playlists</a>
+      <span class="status-pill" id="status-pill">{{ job.status }}</span>
+    </div>
+    <h2>{{ job.playlist_title }}</h2>
+    <p class="hint" id="playlist-count">
+      {% if job.playlist_count > 1 %}
+        Playlist {{ job.current_playlist_index }} of {{ job.playlist_count }}
+      {% endif %}
+    </p>
+    <p class="hint" id="current">{{ job.current }}</p>
+
+    <div class="progress-shell" aria-label="Sync progress">
+      <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+    </div>
+    <div class="progress-meta">
+      <span id="percent">0%</span>
+      <span id="steps">0 / {{ job.total_steps }}</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Sync Counters</h2>
+    <div class="stats">
+      <span><strong id="copied">{{ job.copied }}</strong> copied/updated</span>
+      <span><strong id="skipped">{{ job.skipped }}</strong> unchanged</span>
+      <span><strong id="removed">{{ job.removed }}</strong> removed locally</span>
+      <span><strong id="missing">{{ job.missing }}</strong> missing sources</span>
+    </div>
+    <p class="hint done-only" id="playlist-file"></p>
+    <ul class="path-list" id="playlist-files"></ul>
+    <p class="error" id="error"></p>
+  </section>
+
+  <script>
+    const panel = document.querySelector("[data-job-id]");
+    const jobId = panel.dataset.jobId;
+    const progressBar = document.querySelector("#progress-bar");
+    const statusPill = document.querySelector("#status-pill");
+    const current = document.querySelector("#current");
+    const percent = document.querySelector("#percent");
+    const steps = document.querySelector("#steps");
+    const playlistCount = document.querySelector("#playlist-count");
+    const playlistFile = document.querySelector("#playlist-file");
+    const playlistFiles = document.querySelector("#playlist-files");
+    const error = document.querySelector("#error");
+
+    function setText(id, value) {
+      document.querySelector(`#${id}`).textContent = value;
+    }
+
+    async function poll() {
+      const response = await fetch(`/sync/${jobId}/status`);
+      const job = await response.json();
+      const total = Math.max(job.total_steps || 1, 1);
+      const done = Math.min(job.completed_steps || 0, total);
+      const value = Math.round((done / total) * 100);
+
+      progressBar.style.width = `${value}%`;
+      statusPill.textContent = job.status;
+      statusPill.dataset.status = job.status;
+      current.textContent = job.current || "";
+      if ((job.playlist_count || 1) > 1) {
+        playlistCount.textContent = `Playlist ${job.current_playlist_index || 0} of ${job.playlist_count}`;
+      }
+      percent.textContent = `${value}%`;
+      steps.textContent = `${done} / ${total}`;
+      setText("copied", job.copied || 0);
+      setText("skipped", job.skipped || 0);
+      setText("removed", job.removed || 0);
+      setText("missing", job.missing || 0);
+
+      if (job.playlist_file && job.status === "complete") {
+        playlistFile.textContent = `Playlist file written to ${job.playlist_file}`;
+      }
+      if (job.playlist_files && job.playlist_files.length && job.status === "complete") {
+        playlistFile.textContent = "Playlist files written:";
+        playlistFiles.replaceChildren(
+          ...job.playlist_files.map((path) => {
+            const item = document.createElement("li");
+            item.textContent = path;
+            return item;
+          })
+        );
+      }
+      if (job.error) {
+        error.textContent = job.error;
+      }
+      if (job.status !== "complete" && job.status !== "error") {
+        window.setTimeout(poll, 700);
+      }
+    }
+
+    poll();
+  </script>
+{% endblock %}
